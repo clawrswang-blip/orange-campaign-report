@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>橙子活动新会员消费行为分析报告 | Orange Campaign New Member Analysis</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f8f9fc; color: #1a1a2e; line-height: 1.8; }
+        .container { max-width: 1300px; margin: 0 auto; padding: 30px 20px; }
+        
+        .header { background: linear-gradient(135deg, #ff8c00, #ff6b35); color: white; padding: 45px 40px; border-radius: 20px; margin-bottom: 30px; text-align: center; box-shadow: 0 12px 40px rgba(255,107,53,0.35); position: relative; overflow: hidden; }
+        .header::before { content: ''; position: absolute; top: -50%; right: -20%; width: 400px; height: 400px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+        .header h1 { font-size: 2em; margin-bottom: 8px; font-weight: 700; position: relative; }
+        .header .subtitle { font-size: 1em; opacity: 0.9; position: relative; margin-bottom: 4px; }
+        .header .period { background: rgba(255,255,255,0.2); display: inline-block; padding: 8px 20px; border-radius: 30px; margin-top: 12px; font-size: 0.85em; }
+        
+        .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 30px; }
+        .card { background: white; padding: 20px; border-radius: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); transition: all 0.3s; }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+        .card h3 { color: #6c757d; font-size: 0.7em; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; font-weight: 600; }
+        .card .value { font-size: 1.8em; font-weight: 700; color: #1a1a2e; }
+        .card .sub { font-size: 0.75em; color: #95a5a6; margin-top: 4px; }
+        .card.highlight { background: linear-gradient(135deg, #00b894, #00a085); color: white; }
+        .card.highlight h3 { color: rgba(255,255,255,0.85); }
+        .card.highlight .value { color: white; }
+        .card.highlight .sub { color: rgba(255,255,255,0.8); }
+        .card.accent { background: linear-gradient(135deg, #0984e3, #74b9ff); color: white; }
+        .card.accent h3 { color: rgba(255,255,255,0.85); }
+        .card.accent .value { color: white; }
+        .card.accent .sub { color: rgba(255,255,255,0.8); }
+        
+        .section { background: white; padding: 28px; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 22px; }
+        .section h2 { color: #2d3436; font-size: 1.2em; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 3px solid #ff8c00; display: flex; align-items: center; gap: 10px; }
+        .section h2 .icon { font-size: 1.1em; }
+        .section h3 { color: #2d3436; font-size: 1em; margin: 22px 0 12px; font-weight: 600; }
+        .section h3:first-child { margin-top: 0; }
+        .bilingual { display: flex; gap: 40px; margin-bottom: 12px; }
+        .lang-zh { flex: 1; color: #2d3436; }
+        .lang-en { flex: 1; color: #555; font-style: italic; }
+        .bilingual strong { color: #1a1a2e; font-style: normal; }
+        .lang-en strong { color: #0984e3; font-style: normal; }
+        
+        .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+        .metric-box { background: #f8f9fc; padding: 12px 14px; border-radius: 10px; border-left: 4px solid #ff8c00; }
+        .metric-box .label { font-size: 0.75em; color: #6c757d; margin-bottom: 4px; }
+        .metric-box .num { font-size: 1.25em; font-weight: 700; color: #1a1a2e; }
+        .metric-box .pct { font-size: 0.65em; color: #adb5bd; margin-left: 3px; }
+        
+        .bar-chart { margin: 16px 0; }
+        .bar-item { display: flex; align-items: center; margin: 8px 0; gap: 10px; }
+        .bar-label { width: 80px; font-size: 0.8em; color: #495057; text-align: right; flex-shrink: 0; }
+        .bar-track { flex: 1; height: 24px; background: #e9ecef; border-radius: 8px; overflow: hidden; }
+        .bar-fill { height: 100%; background: linear-gradient(90deg, #ff8c00, #ff6b35); border-radius: 8px; display: flex; align-items: center; padding-left: 8px; color: white; font-size: 0.75em; font-weight: 600; min-width: 40px; }
+        .bar-value { width: 60px; text-align: right; font-weight: 700; color: #1a1a2e; font-size: 0.8em; flex-shrink: 0; }
+        
+        .insight { background: linear-gradient(135deg, #f0f9ff, #e8f4fd); border-left: 5px solid #0984e3; padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 16px 0; }
+        .insight.success { border-left-color: #00b894; background: linear-gradient(135deg, #f0fff4, #e8f8f2); }
+        .insight.danger { border-left-color: #e74c3c; background: linear-gradient(135deg, #fff5f5, #fde8e8); }
+        .insight h4 { color: #0984e3; margin-bottom: 6px; font-size: 0.9em; }
+        .insight.success h4 { color: #00b894; }
+        .insight.danger h4 { color: #e74c3c; }
+        .insight p { font-size: 0.85em; color: #495057; line-height: 1.6; }
+        .insight strong { color: #1a1a2e; }
+        
+        .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+        
+        .table-wrap { overflow-x: auto; margin: 16px 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        th { background: #f8f9fc; padding: 10px 12px; text-align: left; font-weight: 650; color: #495057; border-bottom: 2px solid #dee2e6; }
+        td { padding: 10px 12px; border-bottom: 1px solid #f1f3f4; }
+        tr:hover { background: #fafbfc; }
+        
+        .tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.7em; font-weight: 600; margin: 2px; }
+        .tag-green { background: #d4edda; color: #155724; }
+        .tag-blue { background: #d1ecf1; color: #0c5460; }
+        
+        .funnel { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 24px 0; flex-wrap: wrap; }
+        .funnel-step { background: linear-gradient(135deg, #ff8c00, #ff6b35); color: white; padding: 12px 20px; border-radius: 10px; text-align: center; min-width: 120px; }
+        .funnel-step.secondary { background: linear-gradient(135deg, #00b894, #00a085); }
+        .funnel-step.accent { background: linear-gradient(135deg, #0984e3, #74b9ff); }
+        .funnel-step .num { font-size: 1.5em; font-weight: 700; }
+        .funnel-step .label { font-size: 0.72em; opacity: 0.9; margin-top: 2px; }
+        .funnel-arrow { color: #adb5bd; font-size: 1.2em; }
+        
+        .journey { display: flex; gap: 12px; margin: 18px 0; flex-wrap: wrap; }
+        .journey-stage { flex: 1; min-width: 180px; background: #f8f9fc; padding: 16px; border-radius: 12px; text-align: center; border: 2px solid transparent; }
+        .journey-stage.active { border-color: #ff8c00; background: #fff8f5; }
+        .journey-stage .stage-num { font-size: 0.7em; color: #6c757d; text-transform: uppercase; letter-spacing: 1px; }
+        .journey-stage .stage-value { font-size: 1.6em; font-weight: 700; color: #1a1a2e; margin: 6px 0; }
+        .journey-stage .stage-label { font-size: 0.78em; color: #495057; }
+        .journey-stage .stage-pct { font-size: 0.7em; color: #adb5bd; margin-top: 4px; }
+        
+        .conclusion { background: linear-gradient(135deg, #1a1a2e, #2d3436); color: white; padding: 32px; border-radius: 16px; margin-top: 22px; }
+        .conclusion h2 { color: #ff8c00; border-bottom-color: rgba(255,255,255,0.15); margin-bottom: 20px; }
+        .conclusion h3 { color: #ecf0f1; font-size: 1em; margin: 18px 0 10px; }
+        .conclusion ul { margin-left: 20px; line-height: 1.8; }
+        .conclusion li { margin: 6px 0; }
+        .conclusion strong { color: #ff8c00; }
+        
+        .page-break { page-break-after: always; }
+        
+        .ltv-formula { background: #f8f9fc; padding: 20px; border-radius: 12px; margin: 16px 0; }
+        .ltv-formula h4 { color: #2d3436; margin-bottom: 12px; font-size: 0.95em; }
+        .ltv-formula .formula { background: white; padding: 12px 16px; border-radius: 8px; font-family: monospace; font-size: 0.9em; color: #555; margin: 8px 0; border-left: 3px solid #ff8c00; }
+        .ltv-formula .note { font-size: 0.8em; color: #7f8c8d; margin-top: 10px; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>橙子活动新会员消费行为分析报告</h1>
+            <p class="subtitle">Orange Campaign New Member Consumer Behavior Analysis</p>
+            <p class="subtitle">注册日期：2026年3月29日 | 追踪周期：3月29日 - 4月14日（16天）</p>
+            <p class="subtitle">Registration: Mar 29, 2026 | Tracking Period: Mar 29 - Apr 14, 2026 (16 days)</p>
+            <div class="period">795 名新会员 | Sample Size: 795 New Members</div>
+        </div>
+
+        <!-- Executive Summary -->
+        <div class="summary-grid">
+            <div class="card">
+                <h3>新会员总数 | Total</h3>
+                <div class="value">795</div>
+                <div class="sub">活动当天注册 | Registered on campaign day</div>
+            </div>
+            <div class="card highlight">
+                <h3>16天总消费 | 16-Day GMV</h3>
+                <div class="value">$47,899</div>
+                <div class="sub">人均 | Avg. $60.25</div>
+            </div>
+            <div class="card accent">
+                <h3>复购率 | Repeat Rate</h3>
+                <div class="value">47.3%</div>
+                <div class="sub">376人 | 376 members</div>
+            </div>
+            <div class="card">
+                <h3>年化LTV | Annual LTV</h3>
+                <div class="value">$1,374</div>
+                <div class="sub">月均 | Monthly $115</div>
+            </div>
+            <div class="card">
+                <h3>活跃用户 | Active Users</h3>
+                <div class="value">235</div>
+                <div class="sub">29.6% | 29.6%</div>
+            </div>
+            <div class="card">
+                <h3>跨品类购买 | Cross-Category</h3>
+                <div class="value">86.8%</div>
+                <div class="sub">690人买2+品类 | 2+ categories</div>
+            </div>
+        </div>
+
+        <!-- Section 1: Purchase Frequency -->
+        <div class="section">
+            <h2><span class="icon">📊</span> 购买频次分析 | Purchase Frequency Analysis</h2>
+            
+            <div class="funnel">
+                <div class="funnel-step">
+                    <div class="num">89</div>
+                    <div class="label">忠诚用户<br>Loyal (4+)</div>
+                </div>
+                <div class="funnel-arrow">→</div>
+                <div class="funnel-step secondary">
+                    <div class="num">287</div>
+                    <div class="label">轻复购<br>Light Repeat</div>
+                </div>
+                <div class="funnel-arrow">→</div>
+                <div class="funnel-step accent">
+                    <div class="num">795</div>
+                    <div class="label">全体新会员<br>All Members</div>
+                </div>
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh">
+                    <h3>购买频次分布</h3>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <span class="bar-label">1次</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 52.7%;">52.7%</div></div>
+                            <span class="bar-value">419人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">2次</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 25.9%;">25.9%</div></div>
+                            <span class="bar-value">206人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">3次</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 10.2%;">10.2%</div></div>
+                            <span class="bar-value">81人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">4次</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 5.4%;">5.4%</div></div>
+                            <span class="bar-value">43人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">5次+</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 5.8%;">5.8%</div></div>
+                            <span class="bar-value">46人</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="lang-en">
+                    <h3>Frequency Distribution</h3>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <span class="bar-label">1x</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 52.7%;">52.7%</div></div>
+                            <span class="bar-value">419</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">2x</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 25.9%;">25.9%</div></div>
+                            <span class="bar-value">206</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">3x</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 10.2%;">10.2%</div></div>
+                            <span class="bar-value">81</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">4x</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 5.4%;">5.4%</div></div>
+                            <span class="bar-value">43</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">5x+</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 5.8%;">5.8%</div></div>
+                            <span class="bar-value">46</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh">
+                    <h3>用户阶段分层</h3>
+                    <div class="journey">
+                        <div class="journey-stage">
+                            <div class="stage-num">Stage 1</div>
+                            <div class="stage-value">173</div>
+                            <div class="stage-label">浏览型</div>
+                            <div class="stage-pct">(21.8%)</div>
+                        </div>
+                        <div class="journey-stage">
+                            <div class="stage-num">Stage 2</div>
+                            <div class="stage-value">246</div>
+                            <div class="stage-label">探索型</div>
+                            <div class="stage-pct">(30.9%)</div>
+                        </div>
+                        <div class="journey-stage active">
+                            <div class="stage-num">Stage 3</div>
+                            <div class="stage-value">287</div>
+                            <div class="stage-label">轻复购</div>
+                            <div class="stage-pct">(36.1%)</div>
+                        </div>
+                        <div class="journey-stage">
+                            <div class="stage-num">Stage 4</div>
+                            <div class="stage-value">89</div>
+                            <div class="stage-label">忠诚型</div>
+                            <div class="stage-pct">(11.2%)</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.78em; color: #6c757d;">* 浏览型：单次+1-2品类 | 探索型：单次+3+品类 | 轻复购：2-3次 | 忠诚：4+次</p>
+                </div>
+                <div class="lang-en">
+                    <h3>User Stage Segmentation</h3>
+                    <div class="journey">
+                        <div class="journey-stage">
+                            <div class="stage-num">Stage 1</div>
+                            <div class="stage-value">173</div>
+                            <div class="stage-label">Browser</div>
+                            <div class="stage-pct">(21.8%)</div>
+                        </div>
+                        <div class="journey-stage">
+                            <div class="stage-num">Stage 2</div>
+                            <div class="stage-value">246</div>
+                            <div class="stage-label">Explorer</div>
+                            <div class="stage-pct">(30.9%)</div>
+                        </div>
+                        <div class="journey-stage active">
+                            <div class="stage-num">Stage 3</div>
+                            <div class="stage-value">287</div>
+                            <div class="stage-label">Light Repeat</div>
+                            <div class="stage-pct">(36.1%)</div>
+                        </div>
+                        <div class="journey-stage">
+                            <div class="stage-num">Stage 4</div>
+                            <div class="stage-value">89</div>
+                            <div class="stage-label">Loyal</div>
+                            <div class="stage-pct">(11.2%)</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.78em; color: #6c757d;">* Browser: 1 purchase, 1-2 cats | Explorer: 1 purchase, 3+ cats | Light Repeat: 2-3x | Loyal: 4+x</p>
+                </div>
+            </div>
+            
+            <div class="insight success">
+                <h4>💡 核心发现 | Key Finding</h4>
+                <p><strong>47.3%的用户产生了复购行为</strong>，其中<strong>11.2%达到忠诚阶段（4次+购买）</strong>。复购用户平均消费<strong>$82.28</strong>，比单次用户($40.48)高出<strong>+103%</strong>——复购不仅发生活跃度提升，消费额也呈现翻倍增长。<br><br>
+                <strong>47.3% of users made repeat purchases</strong>, with <strong>11.2% reaching loyalty stage (4+ purchases)</strong>. Repeat purchasers averaged <strong>$82.28</strong>, <strong>+103%</strong> higher than single purchasers ($40.48).</p>
+            </div>
+        </div>
+
+        <!-- Section 2: Spend Analysis -->
+        <div class="section">
+            <h2><span class="icon">💰</span> 消费金额分析 | Spending Analysis</h2>
+            
+            <div class="two-col">
+                <div>
+                    <div class="bilingual">
+                        <div class="lang-zh"><h3>消费层级分布</h3></div>
+                        <div class="lang-en"><h3>Spending Tiers</h3></div>
+                    </div>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <span class="bar-label">$0-25</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 30.2%;">30.2%</div></div>
+                            <span class="bar-value">240人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">$25-50</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 25.9%;">25.9%</div></div>
+                            <span class="bar-value">206人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">$50-75</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 18.1%;">18.1%</div></div>
+                            <span class="bar-value">144人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">$75-100</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 10.8%;">10.8%</div></div>
+                            <span class="bar-value">86人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">$100-150</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 8.3%;">8.3%</div></div>
+                            <span class="bar-value">66人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">$150+</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 6.7%;">6.7%</div></div>
+                            <span class="bar-value">53人</span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="bilingual">
+                        <div class="lang-zh"><h3>消费核心指标</h3></div>
+                        <div class="lang-en"><h3>Key Metrics</h3></div>
+                    </div>
+                    <div class="metric-grid">
+                        <div class="metric-box">
+                            <div class="label">人均消费 | Avg. Spend</div>
+                            <div class="num">$60.25</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">中位数 | Median</div>
+                            <div class="num">$43.59</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">最高消费 | Max</div>
+                            <div class="num">$548.93</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">平均客单价 | Avg. Ticket</div>
+                            <div class="num">$35.44</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">$100+用户</div>
+                            <div class="num">119<span class="pct">(15.0%)</span></div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">$200+用户</div>
+                            <div class="num">30<span class="pct">(3.8%)</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="insight">
+                <h4>📈 GMV集中度 | GMV Concentration</h4>
+                <p><strong>Top 20%用户（159人）贡献了51.3%的GMV</strong>（$24,593.90）。这些高价值用户平均购买<strong>3.08次、7.83个品类、11.2件/单</strong>。<br><br>
+                <strong>Top 20% users (159) contributed 51.3% of total GMV</strong> ($24,593.90). These HVUs averaged <strong>3.08 purchases, 7.83 categories, 11.2 items/ticket</strong>.</p>
+            </div>
+        </div>
+
+        <!-- Section 3: Basket Analysis -->
+        <div class="section">
+            <h2><span class="icon">🛒</span> 购物篮分析 | Basket Analysis</h2>
+            
+            <div class="two-col">
+                <div>
+                    <div class="bilingual">
+                        <div class="lang-zh"><h3>SKU数量分布</h3></div>
+                        <div class="lang-en"><h3>SKU Distribution</h3></div>
+                    </div>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <span class="bar-label">1-3件</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 25.5%;">25.5%</div></div>
+                            <span class="bar-value">203人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">4-5件</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 23.6%;">23.6%</div></div>
+                            <span class="bar-value">188人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">6-8件</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 20.1%;">20.1%</div></div>
+                            <span class="bar-value">160人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">9-12件</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 13.3%;">13.3%</div></div>
+                            <span class="bar-value">106人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">13+件</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 11.6%;">11.6%</div></div>
+                            <span class="bar-value">92人</span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="bilingual">
+                        <div class="lang-zh"><h3>品类多样性</h3></div>
+                        <div class="lang-en"><h3>Category Diversity</h3></div>
+                    </div>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <span class="bar-label">1个品类</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 13.2%;">13.2%</div></div>
+                            <span class="bar-value">105人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">2-3品类</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 31.2%;">31.2%</div></div>
+                            <span class="bar-value">248人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">4-5品类</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 26.2%;">26.2%</div></div>
+                            <span class="bar-value">208人</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">6+品类</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 29.4%;">29.4%</div></div>
+                            <span class="bar-value">234人</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="insight">
+                <h4>🧮 相关性分析 | Correlation Analysis</h4>
+                <p>品类数 vs 总消费相关性：<strong>0.707</strong>（强正相关 | Strong positive）| SKU数 vs 总消费：<strong>0.527</strong>（中等正相关 | Moderate positive）<br><br>
+                <strong>买的品类越多，总消费越高。</strong>这是典型的"一站式购齐"行为，不是"只买一个橙子就走"。<br>
+                <strong>More categories correlate with higher spend.</strong> This is typical "one-stop shop" behavior, not "buying just one orange".</p>
+            </div>
+        </div>
+
+        <!-- Section 4: Category Analysis -->
+        <div class="section">
+            <h2><span class="icon">📦</span> 品类购买分析 | Category Purchase Analysis</h2>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>品类渗透率（Top 15）</h3></div>
+                <div class="lang-en"><h3>Category Penetration (Top 15)</h3></div>
+            </div>
+            <div class="bar-chart">
+                <div class="bar-item">
+                    <span class="bar-label">Fruit</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 78.6%;">78.6%</div></div>
+                    <span class="bar-value">625</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Vegetable</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 58.0%;">58.0%</div></div>
+                    <span class="bar-value">461</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Meat</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 33.2%;">33.2%</div></div>
+                    <span class="bar-value">264</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Snacks</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 30.1%;">30.1%</div></div>
+                    <span class="bar-value">239</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Beverage</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 22.3%;">22.3%</div></div>
+                    <span class="bar-value">177</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Frozen</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 22.0%;">22.0%</div></div>
+                    <span class="bar-value">175</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Bakery</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 21.8%;">21.8%</div></div>
+                    <span class="bar-value">173</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Condiments</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 20.3%;">20.3%</div></div>
+                    <span class="bar-value">161</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Grain&Oil</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 19.4%;">19.4%</div></div>
+                    <span class="bar-value">154</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Planted Based Protein</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 18.2%;">18.2%</div></div>
+                    <span class="bar-value">145</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">RTE-Cold</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 17.9%;">17.9%</div></div>
+                    <span class="bar-value">142</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Auxiliary Foods</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 16.0%;">16.0%</div></div>
+                    <span class="bar-value">127</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">RTC</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 15.2%;">15.2%</div></div>
+                    <span class="bar-value">121</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Frozen Seafood</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 14.0%;">14.0%</div></div>
+                    <span class="bar-value">111</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-label">Dairy</span>
+                    <div class="bar-track"><div class="bar-fill" style="width: 13.1%;">13.1%</div></div>
+                    <span class="bar-value">104</span>
+                </div>
+
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>消费层级 × 品类渗透</h3></div>
+                <div class="lang-en"><h3>Spend Tier × Category Penetration</h3></div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>品类 | Category</th>
+                            <th>低消费($0-25)<br>n=240</th>
+                            <th>中消费($25-75)<br>n=350</th>
+                            <th>高消费($75+)<br>n=205</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>Fruit 🍊</strong></td><td>82.1%</td><td>76.0%</td><td>79.0%</td></tr>
+                        <tr><td><strong>Vegetable 🥬</strong></td><td>36.7%</td><td>60.9%</td><td>78.0%</td></tr>
+                        <tr><td><strong>Meat 🥩</strong></td><td>4.2%</td><td>34.3%</td><td>62.9%</td></tr>
+                        <tr><td><strong>Snacks 🍿</strong></td><td>8.8%</td><td>30.9%</td><td>53.7%</td></tr>
+                        <tr><td><strong>Bakery 🍞</strong></td><td>5.0%</td><td>22.3%</td><td>41.0%</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="insight success">
+                <h4>🍊 品类渗透路径 | Category Penetration Path</h4>
+                <p><strong>低消费</strong>：以Fruit为主(82%) | <strong>Low spend:</strong> Fruit-dominant (82%)<br>
+                <strong>中消费</strong>：Vegetable渗透率翻倍(37%→61%)，Meat开始出现(4%→34%) | <strong>Mid spend:</strong> Vegetable doubles (37%→61%), Meat emerges (4%→34%)<br>
+                <strong>高消费</strong>：Vegetable(78%)、Meat(63%)、Snacks(54%)全面扩展 | <strong>High spend:</strong> Full expansion - Vegetable (78%), Meat (63%), Snacks (54%)<br><br>
+                <strong>结论 | Conclusion：橙子是入口，全品类消费才是价值所在。 | Orange is the entry point, full-category spending is the real value.</strong></p>
+            </div>
+        </div>
+
+        <!-- Section 5: Store Analysis -->
+        <div class="section">
+            <h2><span class="icon">🏪</span> 门店分布分析 | Store Distribution Analysis</h2>
+            <div class="two-col">
+                <div>
+                    <div class="bilingual">
+                        <div class="lang-zh"><h3>会员门店分布（Top 10）</h3></div>
+                        <div class="lang-en"><h3>Member Store Distribution (Top 10)</h3></div>
+                    </div>
+                    <div class="bar-chart">
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1111</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 36.6%;">36.6%</div></div>
+                            <span class="bar-value">291</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1105</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 15.6%;">15.6%</div></div>
+                            <span class="bar-value">124</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1103</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 15.2%;">15.2%</div></div>
+                            <span class="bar-value">121</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1101</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 11.8%;">11.8%</div></div>
+                            <span class="bar-value">94</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 2201</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 6.8%;">6.8%</div></div>
+                            <span class="bar-value">54</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1110</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 6.2%;">6.2%</div></div>
+                            <span class="bar-value">49</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1102</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 4.8%;">4.8%</div></div>
+                            <span class="bar-value">38</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1104</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 3.8%;">3.8%</div></div>
+                            <span class="bar-value">30</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1106</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 3.6%;">3.6%</div></div>
+                            <span class="bar-value">29</span>
+                        </div>
+                        <div class="bar-item">
+                            <span class="bar-label">Store 1107</span>
+                            <div class="bar-track"><div class="bar-fill" style="width: 3.1%;">3.1%</div></div>
+                            <span class="bar-value">25</span>
+                        </div>
+
+                    </div>
+                </div>
+                <div>
+                    <div class="bilingual">
+                        <div class="lang-zh"><h3>门店集中度指标</h3></div>
+                        <div class="lang-en"><h3>Store Concentration Metrics</h3></div>
+                    </div>
+                    <div class="metric-grid">
+                        <div class="metric-box">
+                            <div class="label">Store 1111占比</div>
+                            <div class="num">36.6%</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">Top 3门店占比</div>
+                            <div class="num">67.4%</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">Top 5门店占比</div>
+                            <div class="num">85.8%</div>
+                        </div>
+                        <div class="metric-box">
+                            <div class="label">跨店用户</div>
+                            <div class="num">58<span class="pct">(7.3%)</span></div>
+                        </div>
+                    </div>
+                    <div class="insight" style="margin-top: 16px;">
+                        <h4>🏪 门店洞察 | Store Insight</h4>
+                        <p><strong>Store 1111</strong>独占36.6%会员，是绝对的旗舰店。跨店用户仅7.3%，说明会员有强烈的<strong>门店归属感</strong>。<br><br>
+                        <strong>Store 1111</strong> dominates with 36.6% of members. Only 7.3% shop at multiple stores, indicating strong <strong>store loyalty</strong>.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 6: Four Key Questions -->
+        <div class="section">
+            <h2><span class="icon">🎯</span> 四大核心问题解答 | Four Key Questions Answered</h2>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>(a) 是否仅为"橙子羊毛党"？</h3></div>
+                <div class="lang-en"><h3>(a) Merely "Orange Deal Hunters"?</h3></div>
+            </div>
+            <div class="insight danger">
+                <h4>❌ 答案 | Answer：否 | No</h4>
+                <p><strong>86.8%的用户购买多个品类</strong>，平均跨越4.9个品类。单品类用户仅13.2%且平均消费$21.69。高价值用户$100+群体中，平均购买<strong>8.7个品类</strong>——这不是羊毛党，是<strong>真正的超市消费者</strong>。<br><br>
+                <strong>86.8% purchased multiple categories</strong>, averaging 4.9 categories. Only 13.2% bought single category (avg $21.69). HVUs ($100+) averaged <strong>8.7 categories</strong> - these are <strong>real supermarket shoppers</strong>, not deal hunters.</p>
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>(b) 是否存在长期购买行为？</h3></div>
+                <div class="lang-en"><h3>(b) Long-term Purchase Behavior?</h3></div>
+            </div>
+            <div class="insight success">
+                <h4>✅ 答案 | Answer：是 | Yes</h4>
+                <p><strong>47.3%用户复购</strong>，其中<strong>21.4%购买3次以上</strong>，5.8%达到5次+。复购用户平均消费$82.28，比单次用户($40.48)高出<strong>+103%</strong>。用户粘性正在形成。<br><br>
+                <strong>47.3% made repeat purchases</strong>, <strong>21.4% purchased 3+ times</strong>, 5.8% reached 5x+. Repeat purchasers averaged $82.28, <strong>+103%</strong> higher than single purchasers ($40.48). User stickiness is forming.</p>
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>(c) 客单价是否更大？</h3></div>
+                <div class="lang-en"><h3>(c) Higher Basket Size?</h3></div>
+            </div>
+            <div class="insight success">
+                <h4>✅ 答案 | Answer：是 | Yes</h4>
+                <p>单次高价值用户($75+)平均购买<strong>18.4件、6.6个品类</strong>——典型的"一站式购齐"。Top 20%用户平均客单价<strong>11.2件/单</strong>，证明消费能力与购物深度正相关。<br><br>
+                Single high-value purchasers ($75+) averaged <strong>18.4 items, 6.6 categories</strong> - typical "one-stop shop" behavior. Top 20% averaged <strong>11.2 items/ticket</strong>, proving spending power correlates with shopping depth.</p>
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>(d) 消费行为是否改变？</h3></div>
+                <div class="lang-en"><h3>(d) Spending Behavior Changed?</h3></div>
+            </div>
+            <div class="insight">
+                <h4>✅ 答案 | Answer：品类渗透路径清晰 | Clear Category Penetration Path</h4>
+                <p>从低消费→高消费：Fruit维持高渗透(82%→79%)，Vegetable从37%→78%，Meat从4%→63%，Snacks从9%→54%。<strong>促销拉新→品类渗透→客单价提升</strong>的漏斗清晰可见。<br><br>
+                Low→High spend: Fruit stays high (82%→79%), Vegetable 37%→78%, Meat 4%→63%, Snacks 9%→54%. Clear funnel: <strong>Promo acquisition → Category penetration → Basket value increase</strong>.</p>
+            </div>
+        </div>
+
+        <!-- Section 7: LTV -->
+        <div class="section">
+            <h2><span class="icon">📈</span> LTV估算 | LTV Estimation</h2>
+            
+            <div class="ltv-formula">
+                <div class="bilingual">
+                    <div class="lang-zh"><h4>计算公式 | Calculation Formula</h4></div>
+                    <div class="lang-en"><h4></h4></div>
+                </div>
+                <div class="formula">
+                    年化LTV = 16天实测人均消费 × (365 ÷ 16)<br>
+                    Annual LTV = 16-Day Avg. Spend × (365 ÷ 16)<br>
+                    = $60.25 × 23 = <strong>$1,374</strong>
+                </div>
+                <div class="formula">
+                    月均LTV = 年化LTV ÷ 12 = $1,374 ÷ 12 = <strong>$115</strong><br>
+                    Monthly LTV = Annual LTV ÷ 12 = $1,374 ÷ 12 = <strong>$115</strong>
+                </div>
+                <p class="note">* 假设用户消费行为稳定，按比例年化 | * Linear extrapolation assuming stable spending behavior</p>
+            </div>
+            
+            <div class="summary-grid">
+                <div class="card">
+                    <h3>16天实测人均<br>16-Day Avg. Spend</h3>
+                    <div class="value">$60.25</div>
+                    <div class="sub">中位数 | Median $43.59</div>
+                </div>
+                <div class="card highlight">
+                    <h3>估算年化LTV<br>Est. Annual LTV</h3>
+                    <div class="value">$1,374</div>
+                    <div class="sub">×23倍年化 | ×23x annualization</div>
+                </div>
+                <div class="card">
+                    <h3>估算月均LTV<br>Est. Monthly LTV</h3>
+                    <div class="value">$115</div>
+                    <div class="sub">基于16天数据 | Based on 16 days</div>
+                </div>
+                <div class="card">
+                    <h3>16天总GMV<br>16-Day Total GMV</h3>
+                    <div class="value">$47,899</div>
+                    <div class="sub">年化潜力 | Annual potential $1,092,702</div>
+                </div>
+            </div>
+            <div class="insight">
+                <h4>📊 潜在年化GMV贡献 | Potential Annual GMV Contribution</h4>
+                <p><strong>795名新会员 × 年化LTV $1,374 = 年化GMV $1,092,702</strong><br>
+                <strong>795 new members × Annual LTV $1,374 = Annual GMV $1,092,702</strong><br><br>
+                其中Top 20%高价值用户贡献：<strong>51.3%</strong><br>
+                Top 20% HVUs contribution: <strong>51.3%</strong></p>
+            </div>
+        </div>
+
+        <!-- Conclusion -->
+        <div class="conclusion">
+            <h2>✅ 结论与战略建议 | Conclusions & Strategic Recommendations</h2>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>核心结论</h3></div>
+                <div class="lang-en"><h3>Key Conclusions</h3></div>
+            </div>
+            <p>橙子活动新会员数据<strong>强有力地证明</strong>以产品特价驱动会员增长的策略是有效的：<br>
+            Orange campaign data <strong>strongly proves</strong> the product-discount-driven member growth strategy is effective:</p>
+            <div style="margin: 12px 0;">
+                <span class="tag tag-green">✅ 47.3% 复购率 | Repeat Rate</span>
+                <span class="tag tag-green">✅ 86.8% 跨品类 | Cross-Category</span>
+                <span class="tag tag-green">✅ $1,374 年化LTV | Annual LTV</span>
+                <span class="tag tag-blue">✅ 品类渗透路径清晰 | Clear Category Path</span>
+                <span class="tag tag-blue">✅ 复购用户消费+103% | Repeat spend +103%</span>
+            </div>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>战略建议</h3></div>
+                <div class="lang-en"><h3>Strategic Recommendations</h3></div>
+            </div>
+            <ul>
+                <li><strong>1. 机制化 | Institutionalize：</strong>将橙子活动从"一次性促销"转为"每周品类特价"，每周主打不同品类 | Transform from "one-time promo" to "weekly category deal" mechanism</li>
+                <li><strong>2. 门店差异化 | Store Differentiation：</strong>Store 1111贡献36.6%会员，针对不同门店设计不同品类组合 | Store 1111 accounts for 36.6%; design different category mixes per store</li>
+                <li><strong>3. 高价值用户运营 | HVU Management：</strong>建立Top 20%用户的专项权益体系 | Build exclusive benefit system for Top 20% users</li>
+                <li><strong>4. 品类渗透激励 | Category Penetration Incentive：</strong>设计"买满X个品类享额外折扣"促进跨品类购买 | Design "buy X categories get extra discount" to promote cross-category purchases</li>
+                <li><strong>5. 复购培育 | Repeat Purchase Nurturing：</strong>针对Stage 2用户(探索型)设计二次购买激励 | Design second-purchase incentives for Stage 2 (Explorer) users</li>
+            </ul>
+            
+            <div class="bilingual">
+                <div class="lang-zh"><h3>数据资产价值</h3></div>
+                <div class="lang-en"><h3>Data Asset Value</h3></div>
+            </div>
+            <p>本次分析基于<strong>795名新会员</strong>、<strong>16天</strong>完整消费记录，为"每周品类特价"机制设计提供了坚实的基准数据。<br>
+            This analysis is based on <strong>795 new members</strong>, <strong>16 days</strong> of complete purchase records, providing solid baseline data for the "weekly category deal" mechanism design.</p>
+        </div>
+    </div>
+</body>
+</html>
